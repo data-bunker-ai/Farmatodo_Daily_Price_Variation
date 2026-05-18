@@ -1,0 +1,446 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Análisis de Variación de Precios – Farma Todo</title>
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js"></script>
+<style>
+  :root{--teal:#005A6E;--teal2:#007A8A;--teal3:#00A896;--teal-pale:#E8F5F7;--orange:#FF6B35;--orange-pale:#FFF3EC;--gray:#1A2B3C;--gray2:#4A5568;--gray3:#8A9BB0;--gray4:#EDF2F7;--white:#fff;}
+  *{box-sizing:border-box;margin:0;padding:0;}
+  body{font-family:'Segoe UI',system-ui,sans-serif;background:#F0F4F8;color:var(--gray);font-size:14px;line-height:1.5;}
+  nav{position:sticky;top:0;z-index:100;background:var(--teal);box-shadow:0 2px 8px rgba(0,0,0,.25);display:flex;align-items:center;height:54px;}
+  .nav-logo{padding:0 24px;font-size:16px;font-weight:700;color:#fff;white-space:nowrap;letter-spacing:.5px;}
+  .nav-logo span{color:var(--orange);}
+  .nav-links{display:flex;flex:1;height:100%;}
+  .nav-links a{display:flex;align-items:center;padding:0 20px;color:rgba(255,255,255,.8);font-size:13px;font-weight:500;border-bottom:3px solid transparent;transition:all .2s;}
+  .nav-links a:hover,.nav-links a.active{color:#fff;border-bottom-color:var(--orange);background:rgba(255,255,255,.08);}
+  .nav-date{margin-left:auto;padding:0 24px;color:rgba(255,255,255,.6);font-size:12px;white-space:nowrap;}
+  .hero{background:linear-gradient(135deg,var(--teal) 0%,var(--teal2) 60%,var(--teal3) 100%);padding:52px 40px 44px;position:relative;overflow:hidden;}
+  .hero::before{content:'';position:absolute;inset:0;background:url("data:image/svg+xml,%3Csvg width='60' height='60' viewBox='0 0 60 60' xmlns='http://www.w3.org/2000/svg'%3E%3Cg fill='none' fill-rule='evenodd'%3E%3Cg fill='%23ffffff' fill-opacity='0.03'%3E%3Cpath d='M36 34v-4h-2v4h-4v2h4v4h2v-4h4v-2h-4zm0-30V0h-2v4h-4v2h4v4h2V6h4V4h-4zM6 34v-4H4v4H0v2h4v4h2v-4h4v-2H6zM6 4V0H4v4H0v2h4v4h2V6h4V4H6z'/%3E%3C/g%3E%3C/g%3E%3C/svg%3E");}
+  .hero-tag{display:inline-block;background:var(--orange);color:#fff;font-size:11px;font-weight:700;letter-spacing:1.5px;padding:4px 12px;border-radius:3px;text-transform:uppercase;margin-bottom:14px;}
+  .hero h1{font-size:32px;font-weight:800;color:#fff;line-height:1.2;margin-bottom:8px;}
+  .hero h1 span{color:#7FECDC;}
+  .hero-sub{color:rgba(255,255,255,.75);font-size:15px;max-width:600px;}
+  .hero-meta{display:flex;gap:24px;margin-top:24px;flex-wrap:wrap;}
+  .hero-meta-item{display:flex;align-items:center;gap:6px;color:rgba(255,255,255,.7);font-size:13px;}
+  .container{max-width:1280px;margin:0 auto;padding:0 24px;}
+  .section{padding:40px 0;}
+  .section-header{display:flex;align-items:flex-start;gap:16px;margin-bottom:28px;}
+  .section-icon{width:44px;height:44px;border-radius:10px;display:flex;align-items:center;justify-content:center;font-size:20px;flex-shrink:0;}
+  .section-icon.teal{background:var(--teal-pale);}
+  .section-icon.orange{background:var(--orange-pale);}
+  .section-title{font-size:22px;font-weight:700;color:var(--teal);}
+  .section-desc{color:var(--gray2);font-size:13px;margin-top:2px;}
+  .kpi-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:16px;margin-bottom:28px;}
+  .kpi-card{background:#fff;border-radius:12px;padding:20px;box-shadow:0 1px 3px rgba(0,0,0,.08);border-top:4px solid var(--teal);}
+  .kpi-card.orange{border-top-color:var(--orange);}
+  .kpi-card.green{border-top-color:#38A169;}
+  .kpi-card.red{border-top-color:#E53E3E;}
+  .kpi-val{font-size:30px;font-weight:800;color:var(--teal);line-height:1;}
+  .kpi-card.orange .kpi-val{color:var(--orange);}
+  .kpi-card.green .kpi-val{color:#276749;}
+  .kpi-card.red .kpi-val{color:#C53030;}
+  .kpi-label{font-size:12px;color:var(--gray2);margin-top:4px;font-weight:500;text-transform:uppercase;letter-spacing:.5px;}
+  .kpi-sub{font-size:11px;color:var(--gray3);margin-top:4px;}
+  .chart-row{display:grid;gap:20px;margin-bottom:20px;}
+  .chart-row.cols2{grid-template-columns:1fr 1fr;}
+  .chart-card{background:#fff;border-radius:12px;padding:22px;box-shadow:0 1px 3px rgba(0,0,0,.08);}
+  .chart-card h3{font-size:14px;font-weight:700;color:var(--teal);margin-bottom:4px;}
+  .chart-card .chart-sub{font-size:11px;color:var(--gray3);margin-bottom:16px;}
+  .chart-wrap{position:relative;}
+  .table-card{background:#fff;border-radius:12px;padding:22px;box-shadow:0 1px 3px rgba(0,0,0,.08);margin-bottom:20px;overflow-x:auto;}
+  .table-card h3{font-size:14px;font-weight:700;color:var(--teal);margin-bottom:4px;}
+  .table-card .table-sub{font-size:11px;color:var(--gray3);margin-bottom:14px;}
+  table{width:100%;border-collapse:collapse;font-size:13px;}
+  thead th{background:var(--teal);color:#fff;padding:10px 14px;text-align:left;font-weight:600;font-size:12px;letter-spacing:.3px;white-space:nowrap;}
+  thead th:first-child{border-radius:6px 0 0 0;}
+  thead th:last-child{border-radius:0 6px 0 0;}
+  tbody tr:hover{background:var(--teal-pale);}
+  tbody tr:nth-child(even){background:#FAFBFC;}
+  tbody tr:nth-child(even):hover{background:var(--teal-pale);}
+  td{padding:9px 14px;border-bottom:1px solid #EDF2F7;vertical-align:middle;}
+  .badge{display:inline-flex;align-items:center;padding:3px 10px;border-radius:20px;font-size:11px;font-weight:700;white-space:nowrap;}
+  .badge-red{background:#FEE2E2;color:#C53030;}
+  .badge-green{background:#C6F6D5;color:#22543D;}
+  .badge-orange{background:#FED7AA;color:#9C4221;}
+  .badge-teal{background:var(--teal-pale);color:var(--teal);}
+  .pct-up{color:#C53030;font-weight:700;}
+  .pct-dn{color:#276749;font-weight:700;}
+  .reco-box{background:linear-gradient(135deg,#003D4F,#005A6E);border-radius:14px;padding:30px;color:#fff;margin-bottom:20px;}
+  .reco-box h3{font-size:17px;font-weight:700;margin-bottom:6px;}
+  .reco-box p{font-size:13px;opacity:.8;margin-bottom:20px;}
+  .reco-days{display:grid;grid-template-columns:1fr 1fr;gap:16px;}
+  .reco-day{background:rgba(255,255,255,.1);border-radius:10px;padding:20px;border:1px solid rgba(255,255,255,.15);}
+  .reco-day-name{font-size:24px;font-weight:800;color:#7FECDC;margin-bottom:6px;}
+  .reco-day-title{font-size:13px;font-weight:600;margin-bottom:8px;}
+  .reco-day-detail{font-size:12px;opacity:.75;line-height:1.5;}
+  .reco-day-stat{display:inline-block;background:var(--orange);color:#fff;padding:3px 10px;border-radius:20px;font-size:12px;font-weight:700;margin-top:10px;}
+  .brand-mounjaro{background:#EBF4FF;color:#1A56DB;padding:2px 8px;border-radius:12px;font-size:11px;font-weight:700;}
+  .brand-wegovy{background:#F0FFF4;color:#276749;padding:2px 8px;border-radius:12px;font-size:11px;font-weight:700;}
+  .brand-ozempic{background:#FFF5F5;color:#C53030;padding:2px 8px;border-radius:12px;font-size:11px;font-weight:700;}
+  .section-divider{height:4px;background:linear-gradient(90deg,var(--teal),var(--teal3),transparent);}
+  .insight-strip{display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:14px;margin-bottom:20px;}
+  .insight-card{background:#fff;border-radius:10px;padding:16px 18px;box-shadow:0 1px 3px rgba(0,0,0,.07);display:flex;gap:14px;align-items:flex-start;border-left:4px solid var(--teal);}
+  .insight-card.warn{border-left-color:var(--orange);}
+  .insight-card.good{border-left-color:#38A169;}
+  .insight-num{font-size:26px;font-weight:800;color:var(--teal);white-space:nowrap;}
+  .insight-card.warn .insight-num{color:var(--orange);}
+  .insight-card.good .insight-num{color:#276749;}
+  .insight-text{font-size:12px;color:var(--gray2);line-height:1.5;}
+  .insight-text strong{display:block;font-size:13px;color:var(--gray);margin-bottom:2px;}
+  footer{background:var(--teal);color:rgba(255,255,255,.6);text-align:center;padding:20px;font-size:12px;margin-top:20px;}
+  footer strong{color:#fff;}
+  @media(max-width:768px){.chart-row.cols2{grid-template-columns:1fr;}.reco-days{grid-template-columns:1fr;}.hero h1{font-size:22px;}}
+</style>
+</head>
+<body>
+
+<nav>
+  <div class="nav-logo">Farma<span>Todo</span> Intelligence</div>
+  <div class="nav-links">
+    <a href="#general" class="active">Resumen General</a>
+    <a href="#glp1">GLP-1</a>
+    <a href="#top500">Top 500</a>
+  </div>
+  <div class="nav-date">Periodo: 4–14 Mayo 2026</div>
+</nav>
+
+<div class="hero">
+  <div class="container">
+    <div class="hero-tag">Reporte Competitivo</div>
+    <h1>Variación de Precios<br><span>Competencia Farmacéutica Colombia</span></h1>
+    <p class="hero-sub">Análisis de 10 días de monitoreo continuo sobre 17 competidores del mercado farmacéutico colombiano. Incluye zoom a medicamentos GLP-1 y al Top 500 de venta.</p>
+    <div class="hero-meta">
+      <div class="hero-meta-item">&#128197; 4–14 Mayo 2026 &middot; 10 días</div>
+      <div class="hero-meta-item">&#127968; 17 competidores rastreados</div>
+      <div class="hero-meta-item">&#9889; +1.56M registros de precio analizados</div>
+    </div>
+  </div>
+</div>
+
+<!-- SECTION 1: GENERAL -->
+<div class="section" id="general">
+<div class="container">
+  <div class="section-header">
+    <div class="section-icon teal">&#128202;</div>
+    <div>
+      <div class="section-title">Resumen General del Mercado</div>
+      <div class="section-desc">Variación diaria de precios en todos los competidores y categorías</div>
+    </div>
+  </div>
+  <div class="kpi-grid" id="kpi-general"></div>
+  <div class="chart-row cols2">
+    <div class="chart-card">
+      <h3>Tasa de Cambio por Día de la Semana</h3>
+      <div class="chart-sub">% de productos que cambiaron precio de un día al siguiente</div>
+      <div class="chart-wrap" style="height:240px"><canvas id="chartDow"></canvas></div>
+    </div>
+    <div class="chart-card">
+      <h3>Distribución de Magnitud de Cambios</h3>
+      <div class="chart-sub">¿Cuánto cambian los precios cuando cambian?</div>
+      <div class="chart-wrap" style="height:240px"><canvas id="chartMag"></canvas></div>
+    </div>
+  </div>
+  <div class="table-card">
+    <h3>Dinamismo por Competidor</h3>
+    <div class="table-sub">Ordenado por tasa de cambio de mayor a menor</div>
+    <table id="tableCanales"></table>
+  </div>
+  <div class="table-card">
+    <h3>Variaciones por Transición de Fecha</h3>
+    <div class="table-sub">Cambios detectados en cada par de días consecutivos monitoreados</div>
+    <table id="tableTrans"></table>
+  </div>
+  <div class="reco-box">
+    <h3>&#127919; Recomendación: Días Óptimos para Monitoreo Bisemanal</h3>
+    <p>Con solo 2 días de monitoreo por semana, estos son los días que maximizan la captura de variaciones de precio de la competencia.</p>
+    <div class="reco-days">
+      <div class="reco-day">
+        <div class="reco-day-name">Lunes</div>
+        <div class="reco-day-title">Captura la reactivación post-fin de semana</div>
+        <div class="reco-day-detail">Sábado y domingo registran 0% de cambios. El lunes acumula las variaciones del fin de semana + las actualizaciones del inicio de semana. Cubre el &ldquo;silencio&rdquo; de Sáb + Dom + las nuevas estrategias de precio del lunes.</div>
+        <div class="reco-day-stat">Tasa: 11.1%</div>
+      </div>
+      <div class="reco-day">
+        <div class="reco-day-name">Jueves</div>
+        <div class="reco-day-title">El pico máximo de actividad de precios</div>
+        <div class="reco-day-detail">Consistente en ambas semanas del periodo: Mié&rarr;Jue registra ~13.9% de cambio. Captura los movimientos de Martes, Miércoles y Jueves en un solo monitoreo. Es el día donde Cafam, Cruzverde y Colsubsidio concentran sus actualizaciones.</div>
+        <div class="reco-day-stat">Tasa: 13.9%</div>
+      </div>
+    </div>
+  </div>
+</div>
+</div>
+
+<div class="section-divider"></div>
+
+<!-- SECTION 2: GLP1 -->
+<div class="section" id="glp1" style="background:#fff;">
+<div class="container">
+  <div class="section-header">
+    <div class="section-icon orange">&#128137;</div>
+    <div>
+      <div class="section-title">Análisis Detallado: GLP-1</div>
+      <div class="section-desc">Mounjaro (Tirzepatida), Wegovy (Semaglutida) y Ozempic &mdash; 11 SKUs monitoreados</div>
+    </div>
+  </div>
+  <div class="kpi-grid" id="kpi-glp1"></div>
+  <div class="insight-strip" id="glp1-insights"></div>
+  <div class="chart-row cols2">
+    <div class="chart-card">
+      <h3>Evolución del Precio Promedio GLP-1</h3>
+      <div class="chart-sub">Precio promedio de mercado por producto (COP) &mdash; 4 al 14 de Mayo</div>
+      <div class="chart-wrap" style="height:280px"><canvas id="chartGlp1Evo"></canvas></div>
+    </div>
+    <div class="chart-card">
+      <h3>Dispersión de Precios entre Competidores</h3>
+      <div class="chart-sub">Rango Min–Max del precio final más reciente (% spread)</div>
+      <div class="chart-wrap" style="height:280px"><canvas id="chartGlp1Spread"></canvas></div>
+    </div>
+  </div>
+  <div class="table-card">
+    <h3>Precios GLP-1 por Competidor &mdash; Última Fecha Disponible (14 May 2026)</h3>
+    <div class="table-sub">Precio final del consumidor (COP). Celda verde = precio más bajo disponible por producto.</div>
+    <div id="glp1PriceTable"></div>
+  </div>
+  <div class="table-card">
+    <h3>Log de Cambios de Precio GLP-1</h3>
+    <div class="table-sub">Todas las variaciones detectadas en el periodo &mdash; ordenadas por fecha descendente</div>
+    <table id="tableGlp1Changes"></table>
+  </div>
+</div>
+</div>
+
+<div class="section-divider"></div>
+
+<!-- SECTION 3: TOP500 -->
+<div class="section" id="top500">
+<div class="container">
+  <div class="section-header">
+    <div class="section-icon teal">&#127942;</div>
+    <div>
+      <div class="section-title">Análisis Detallado: Top 500 de Venta</div>
+      <div class="section-desc">Productos de mayor rotación &mdash; variación de precios y competidores más activos</div>
+    </div>
+  </div>
+  <div class="kpi-grid" id="kpi-top500"></div>
+  <div class="chart-row cols2">
+    <div class="chart-card">
+      <h3>Tasa de Cambio en Top 500 por Competidor</h3>
+      <div class="chart-sub">¿Quién cambia más los precios del top 500?</div>
+      <div class="chart-wrap" style="height:300px"><canvas id="chartTop500Canal"></canvas></div>
+    </div>
+    <div class="chart-card">
+      <h3>Top 15 Productos Más Volátiles</h3>
+      <div class="chart-sub">SKUs con más cambios de precio detectados en el periodo</div>
+      <div class="chart-wrap" style="height:300px"><canvas id="chartTop500Vol"></canvas></div>
+    </div>
+  </div>
+  <div class="table-card">
+    <h3>Top 30 Productos con Mayor Frecuencia de Cambio</h3>
+    <div class="table-sub">Productos del Top 500 que más veces cambiaron precio durante el periodo</div>
+    <table id="tableTop500Vol"></table>
+  </div>
+  <div class="table-card">
+    <h3>Cambios Recientes en Top 500 (Últimas 48h)</h3>
+    <div class="table-sub">Variaciones detectadas en los días más recientes del monitoreo</div>
+    <table id="tableTop500Rec"></table>
+  </div>
+</div>
+</div>
+
+<footer><strong>Farma Todo Intelligence</strong> &middot; Reporte generado el 15 de Mayo 2026 &middot; Datos: Monitoreo competitivo 4–14 Mayo 2026 &middot; Confidencial</footer>
+
+<script>
+const DATA = {"general": {"total_cambios": 124393, "tasa_global": 8.9, "n_competidores": 17, "n_dias": 10}, "dow": [{"dia": "Lunes", "obs": 153064, "cam": 17063, "tasa": 11.1, "pm": 19.5}, {"dia": "Martes", "obs": 154872, "cam": 11465, "tasa": 7.4, "pm": 20.7}, {"dia": "Miercoles", "obs": 154881, "cam": 13227, "tasa": 8.5, "pm": 15.6}, {"dia": "Jueves", "obs": 306861, "cam": 42456, "tasa": 13.8, "pm": 15.4}, {"dia": "Viernes", "obs": 151289, "cam": 16495, "tasa": 10.9, "pm": 16.6}, {"dia": "Sabado", "obs": 155099, "cam": 0, "tasa": 0.0, "pm": 0}, {"dia": "Domingo", "obs": 155099, "cam": 0, "tasa": 0.0, "pm": 0}], "trans": [{"lbl": "04/05 > 06/05", "dor": "Lunes", "dde": "Miercoles", "obs": 154136, "cam": 22997, "tasa": 14.9, "pm": 19.6, "sub": 15973, "baj": 7024}, {"lbl": "06/05 > 07/05", "dor": "Miercoles", "dde": "Jueves", "obs": 152370, "cam": 20987, "tasa": 13.8, "pm": 16.4, "sub": 8166, "baj": 12821}, {"lbl": "06/05 > 08/05", "dor": "Miercoles", "dde": "Viernes", "obs": 2847, "cam": 284, "tasa": 10.0, "pm": 10.9, "sub": 99, "baj": 185}, {"lbl": "07/05 > 08/05", "dor": "Jueves", "dde": "Viernes", "obs": 151289, "cam": 16495, "tasa": 10.9, "pm": 16.6, "sub": 9451, "baj": 7044}, {"lbl": "08/05 > 09/05", "dor": "Viernes", "dde": "Sabado", "obs": 155099, "cam": 0, "tasa": 0.0, "pm": 0, "sub": 0, "baj": 0}, {"lbl": "09/05 > 10/05", "dor": "Sabado", "dde": "Domingo", "obs": 155099, "cam": 0, "tasa": 0.0, "pm": 0, "sub": 0, "baj": 0}, {"lbl": "10/05 > 11/05", "dor": "Domingo", "dde": "Lunes", "obs": 153064, "cam": 17063, "tasa": 11.1, "pm": 19.5, "sub": 9435, "baj": 7628}, {"lbl": "10/05 > 12/05", "dor": "Domingo", "dde": "Martes", "obs": 685, "cam": 172, "tasa": 25.1, "pm": 25.2, "sub": 122, "baj": 50}, {"lbl": "11/05 > 12/05", "dor": "Lunes", "dde": "Martes", "obs": 154872, "cam": 11465, "tasa": 7.4, "pm": 20.7, "sub": 6691, "baj": 4774}, {"lbl": "11/05 > 13/05", "dor": "Lunes", "dde": "Miercoles", "obs": 903, "cam": 98, "tasa": 10.9, "pm": 17.1, "sub": 66, "baj": 32}, {"lbl": "12/05 > 13/05", "dor": "Martes", "dde": "Miercoles", "obs": 154881, "cam": 13227, "tasa": 8.5, "pm": 15.6, "sub": 3249, "baj": 9978}, {"lbl": "12/05 > 14/05", "dor": "Martes", "dde": "Jueves", "obs": 466, "cam": 136, "tasa": 29.2, "pm": 15.1, "sub": 63, "baj": 73}, {"lbl": "13/05 > 14/05", "dor": "Miercoles", "dde": "Jueves", "obs": 154491, "cam": 21469, "tasa": 13.9, "pm": 14.5, "sub": 7952, "baj": 13517}], "canales": [{"canal": "Drogueria Cafam", "obs": 79066, "cam": 19706, "tasa": 24.9, "pm": 15.2, "sub": 15189, "baj": 4517, "sku_c": 8231, "sku_t": 9410, "psk": 87.5}, {"canal": "Cruzverde Colombia", "obs": 68492, "cam": 14993, "tasa": 21.9, "pm": 17.6, "sub": 7378, "baj": 7615, "sku_c": 4495, "sku_t": 7621, "psk": 59.0}, {"canal": "Mercadolibre Columbia", "obs": 14249, "cam": 2912, "tasa": 20.4, "pm": 13.8, "sub": 1592, "baj": 1320, "sku_c": 1445, "sku_t": 7058, "psk": 20.5}, {"canal": "Droguerias Colsubsidio", "obs": 72796, "cam": 12794, "tasa": 17.6, "pm": 18.1, "sub": 5337, "baj": 7457, "sku_c": 5962, "sku_t": 8450, "psk": 70.6}, {"canal": "Farmacias Pasteur Colombia", "obs": 94948, "cam": 16220, "tasa": 17.1, "pm": 14.5, "sub": 5661, "baj": 10559, "sku_c": 5763, "sku_t": 10825, "psk": 53.2}, {"canal": "Bellapiel Colombia", "obs": 14195, "cam": 2376, "tasa": 16.7, "pm": 19.7, "sub": 830, "baj": 1546, "sku_c": 798, "sku_t": 1586, "psk": 50.3}, {"canal": "Medipiel Colombia", "obs": 18901, "cam": 1864, "tasa": 9.9, "pm": 21.3, "sub": 589, "baj": 1275, "sku_c": 1028, "sku_t": 2293, "psk": 44.8}, {"canal": "Tu Drogueria Virtual", "obs": 101515, "cam": 8153, "tasa": 8.0, "pm": 24.9, "sub": 4524, "baj": 3629, "sku_c": 3853, "sku_t": 11402, "psk": 33.8}, {"canal": "Olimpica Colombia", "obs": 167725, "cam": 12170, "tasa": 7.3, "pm": 24.4, "sub": 5672, "baj": 6498, "sku_c": 5593, "sku_t": 19467, "psk": 28.7}, {"canal": "Carulla", "obs": 108787, "cam": 7397, "tasa": 6.8, "pm": 14.9, "sub": 4403, "baj": 2994, "sku_c": 4549, "sku_t": 12608, "psk": 36.1}, {"canal": "Exito Colombia", "obs": 268591, "cam": 18085, "tasa": 6.7, "pm": 13.5, "sub": 6923, "baj": 11162, "sku_c": 8756, "sku_t": 31657, "psk": 27.7}, {"canal": "La Rebaja Virtual", "obs": 47426, "cam": 1322, "tasa": 2.8, "pm": 30.6, "sub": 563, "baj": 759, "sku_c": 815, "sku_t": 5851, "psk": 13.9}, {"canal": "Aruma", "obs": 32891, "cam": 824, "tasa": 2.5, "pm": 26.7, "sub": 357, "baj": 467, "sku_c": 529, "sku_t": 3991, "psk": 13.3}, {"canal": "Jumbo", "obs": 116239, "cam": 2792, "tasa": 2.4, "pm": 7.9, "sub": 1297, "baj": 1495, "sku_c": 1865, "sku_t": 13110, "psk": 14.2}, {"canal": "Farmatodo Colombia", "obs": 167865, "cam": 2616, "tasa": 1.6, "pm": 26.7, "sub": 841, "baj": 1775, "sku_c": 2300, "sku_t": 18658, "psk": 12.3}, {"canal": "Rappi Colombia - Oxxo Bogotá", "obs": 13329, "cam": 164, "tasa": 1.2, "pm": 17.8, "sub": 108, "baj": 56, "sku_c": 150, "sku_t": 1551, "psk": 9.7}, {"canal": "D1 - Bogota Tienda Domicilios", "obs": 3187, "cam": 5, "tasa": 0.2, "pm": 7.6, "sub": 3, "baj": 2, "sku_c": 5, "sku_t": 1453, "psk": 0.3}], "magnitud": [{"rng": "0-5%", "cnt": 14153, "pct": 11.4}, {"rng": "5-10%", "cnt": 20203, "pct": 16.2}, {"rng": "10-20%", "cnt": 52200, "pct": 42.0}, {"rng": "20-50%", "cnt": 35858, "pct": 28.8}, {"rng": "50-100%", "cnt": 1798, "pct": 1.4}, {"rng": ">100%", "cnt": 181, "pct": 0.1}], "glp1": {"total_cambios": 81, "pivot": [{"upc": "7703991306382", "desc": "Mounjaro 5mg", "brand": "Mounjaro", "Cruzverde Colombia": 301500.0, "Drogueria Cafam": 339350.0, "Droguerias Colsubsidio": null, "Exito Colombia": null, "Farmacias Pasteur Colombia": 306442.0, "Farmatodo Colombia": 338100.0, "La Rebaja Virtual": 335000.0, "Olimpica Colombia": 307250.0, "Tu Drogueria Virtual": 300458.0}, {"upc": "7703991341376", "desc": "Mounjaro 7.5mg", "brand": "Mounjaro", "Cruzverde Colombia": 475200.0, "Drogueria Cafam": 475200.0, "Droguerias Colsubsidio": null, "Exito Colombia": null, "Farmacias Pasteur Colombia": 476181.0, "Farmatodo Colombia": 475200.0, "La Rebaja Virtual": 475200.0, "Olimpica Colombia": null, "Tu Drogueria Virtual": 473500.0}, {"upc": "7703991918295", "desc": "Mounjaro 2.5mg", "brand": "Mounjaro", "Cruzverde Colombia": 226800.0, "Drogueria Cafam": 255550.0, "Droguerias Colsubsidio": null, "Exito Colombia": null, "Farmacias Pasteur Colombia": 229526.0, "Farmatodo Colombia": 254650.0, "La Rebaja Virtual": 252000.0, "Olimpica Colombia": null, "Tu Drogueria Virtual": 226082.0}, {"upc": "7703991953128", "desc": "Mounjaro 10mg", "brand": "Mounjaro", "Cruzverde Colombia": 475200.0, "Drogueria Cafam": 475200.0, "Droguerias Colsubsidio": null, "Exito Colombia": null, "Farmacias Pasteur Colombia": 476181.0, "Farmatodo Colombia": 475200.0, "La Rebaja Virtual": 475200.0, "Olimpica Colombia": null, "Tu Drogueria Virtual": 473500.0}, {"upc": "7709323347528", "desc": "Wegovy 0.25mg", "brand": "Wegovy", "Cruzverde Colombia": 158445.0, "Drogueria Cafam": 171250.0, "Droguerias Colsubsidio": null, "Exito Colombia": null, "Farmacias Pasteur Colombia": 170000.0, "Farmatodo Colombia": 175000.0, "La Rebaja Virtual": 167000.0, "Olimpica Colombia": 171850.0, "Tu Drogueria Virtual": 165800.0}, {"upc": "7709438991081", "desc": "Ozempic 1mg", "brand": "Ozempic", "Cruzverde Colombia": 643910.0, "Drogueria Cafam": 610020.0, "Droguerias Colsubsidio": 607545.0, "Exito Colombia": 605610.0, "Farmacias Pasteur Colombia": 614655.0, "Farmatodo Colombia": 610000.0, "La Rebaja Virtual": 570600.0, "Olimpica Colombia": 670250.0, "Tu Drogueria Virtual": 581462.0}, {"upc": "7709438991098", "desc": "Ozempic 0.25/0.5mg", "brand": "Ozempic", "Cruzverde Colombia": 320482.0, "Drogueria Cafam": 302895.0, "Droguerias Colsubsidio": 301500.0, "Exito Colombia": 301410.0, "Farmacias Pasteur Colombia": 301500.0, "Farmatodo Colombia": 303600.0, "La Rebaja Virtual": 284830.0, "Olimpica Colombia": 334800.0, "Tu Drogueria Virtual": 290730.0}, {"upc": "7709837877900", "desc": "Wegovy 0.5mg", "brand": "Wegovy", "Cruzverde Colombia": 310275.0, "Drogueria Cafam": 308205.0, "Droguerias Colsubsidio": null, "Exito Colombia": null, "Farmacias Pasteur Colombia": 299700.0, "Farmatodo Colombia": 303600.0, "La Rebaja Virtual": 299700.0, "Olimpica Colombia": 343650.0, "Tu Drogueria Virtual": 299731.0}, {"upc": "7709837877955", "desc": "Wegovy 1.7mg", "brand": "Wegovy", "Cruzverde Colombia": 1068750.0, "Drogueria Cafam": 988040.0, "Droguerias Colsubsidio": null, "Exito Colombia": null, "Farmacias Pasteur Colombia": 981750.0, "Farmatodo Colombia": 1020000.0, "La Rebaja Virtual": 960500.0, "Olimpica Colombia": 1166600.0, "Tu Drogueria Virtual": 995094.0}, {"upc": "7709837877962", "desc": "Wegovy 2.4mg", "brand": "Wegovy", "Cruzverde Colombia": 1494405.0, "Drogueria Cafam": 1392938.0, "Droguerias Colsubsidio": null, "Exito Colombia": null, "Farmacias Pasteur Colombia": 1376911.0, "Farmatodo Colombia": 1402500.0, "La Rebaja Virtual": 1351500.0, "Olimpica Colombia": 1644800.0, "Tu Drogueria Virtual": 1417095.0}, {"upc": "7709837877993", "desc": "Wegovy 1.0mg", "brand": "Wegovy", "Cruzverde Colombia": 621585.0, "Drogueria Cafam": 617400.0, "Droguerias Colsubsidio": null, "Exito Colombia": null, "Farmacias Pasteur Colombia": 594000.0, "Farmatodo Colombia": 610000.0, "La Rebaja Virtual": 603000.0, "Olimpica Colombia": null, "Tu Drogueria Virtual": 599462.0}], "canales_disp": ["Cruzverde Colombia", "Drogueria Cafam", "Droguerias Colsubsidio", "Exito Colombia", "Farmacias Pasteur Colombia", "Farmatodo Colombia", "La Rebaja Virtual", "Olimpica Colombia", "Tu Drogueria Virtual"], "cambios": [{"fecha": "2026-05-14", "canal": "Drogueria Cafam", "desc": "Mounjaro 10mg", "prev": 427680.0, "nuevo": 475200.0, "pct": 11.1}, {"fecha": "2026-05-14", "canal": "Cruzverde Colombia", "desc": "Ozempic 1mg", "prev": 610020.0, "nuevo": 643910.0, "pct": 5.6}, {"fecha": "2026-05-14", "canal": "Cruzverde Colombia", "desc": "Wegovy 2.4mg", "prev": 1660450.0, "nuevo": 1494405.0, "pct": -10.0}, {"fecha": "2026-05-14", "canal": "Cruzverde Colombia", "desc": "Wegovy 1.7mg", "prev": 1187500.0, "nuevo": 1068750.0, "pct": -10.0}, {"fecha": "2026-05-14", "canal": "Cruzverde Colombia", "desc": "Wegovy 0.5mg", "prev": 344750.0, "nuevo": 310275.0, "pct": -10.0}, {"fecha": "2026-05-14", "canal": "Drogueria Cafam", "desc": "Mounjaro 2.5mg", "prev": 229995.0, "nuevo": 255550.0, "pct": 11.1}, {"fecha": "2026-05-14", "canal": "Farmatodo Colombia", "desc": "Mounjaro 2.5mg", "prev": 231500.0, "nuevo": 254650.0, "pct": 10.0}, {"fecha": "2026-05-14", "canal": "Farmatodo Colombia", "desc": "Mounjaro 5mg", "prev": 307350.0, "nuevo": 338100.0, "pct": 10.0}, {"fecha": "2026-05-14", "canal": "Cruzverde Colombia", "desc": "Wegovy 0.25mg", "prev": 176050.0, "nuevo": 158445.0, "pct": -10.0}, {"fecha": "2026-05-14", "canal": "Drogueria Cafam", "desc": "Mounjaro 5mg", "prev": 305415.0, "nuevo": 339350.0, "pct": 11.1}, {"fecha": "2026-05-14", "canal": "Drogueria Cafam", "desc": "Mounjaro 7.5mg", "prev": 427680.0, "nuevo": 475200.0, "pct": 11.1}, {"fecha": "2026-05-14", "canal": "Drogueria Cafam", "desc": "Wegovy 0.25mg", "prev": 154125.0, "nuevo": 171250.0, "pct": 11.1}, {"fecha": "2026-05-14", "canal": "Cruzverde Colombia", "desc": "Wegovy 1.0mg", "prev": 690650.0, "nuevo": 621585.0, "pct": -10.0}, {"fecha": "2026-05-13", "canal": "Droguerias Colsubsidio", "desc": "Ozempic 1mg", "prev": 673050.0, "nuevo": 607545.0, "pct": -9.7}, {"fecha": "2026-05-13", "canal": "La Rebaja Virtual", "desc": "Ozempic 1mg", "prev": 671300.0, "nuevo": 570600.0, "pct": -15.0}, {"fecha": "2026-05-13", "canal": "La Rebaja Virtual", "desc": "Ozempic 0.25/0.5mg", "prev": 335100.0, "nuevo": 284830.0, "pct": -15.0}, {"fecha": "2026-05-13", "canal": "Farmacias Pasteur Colombia", "desc": "Wegovy 1.0mg", "prev": 660000.0, "nuevo": 594000.0, "pct": -10.0}, {"fecha": "2026-05-13", "canal": "Drogueria Cafam", "desc": "Wegovy 0.25mg", "prev": 171250.0, "nuevo": 154125.0, "pct": -10.0}, {"fecha": "2026-05-13", "canal": "Exito Colombia", "desc": "Ozempic 1mg", "prev": 672900.0, "nuevo": 605610.0, "pct": -10.0}, {"fecha": "2026-05-13", "canal": "Exito Colombia", "desc": "Ozempic 0.25/0.5mg", "prev": 334900.0, "nuevo": 301410.0, "pct": -10.0}, {"fecha": "2026-05-13", "canal": "Farmacias Pasteur Colombia", "desc": "Ozempic 1mg", "prev": 682950.0, "nuevo": 614655.0, "pct": -10.0}, {"fecha": "2026-05-13", "canal": "Farmacias Pasteur Colombia", "desc": "Ozempic 0.25/0.5mg", "prev": 335000.0, "nuevo": 301500.0, "pct": -10.0}, {"fecha": "2026-05-13", "canal": "Farmacias Pasteur Colombia", "desc": "Wegovy 0.5mg", "prev": 333000.0, "nuevo": 299700.0, "pct": -10.0}, {"fecha": "2026-05-13", "canal": "Farmacias Pasteur Colombia", "desc": "Wegovy 1.7mg", "prev": 1155000.0, "nuevo": 981750.0, "pct": -15.0}, {"fecha": "2026-05-13", "canal": "Droguerias Colsubsidio", "desc": "Ozempic 0.25/0.5mg", "prev": 335000.0, "nuevo": 301500.0, "pct": -10.0}, {"fecha": "2026-05-13", "canal": "Farmacias Pasteur Colombia", "desc": "Wegovy 2.4mg", "prev": 1619896.0, "nuevo": 1376911.0, "pct": -15.0}, {"fecha": "2026-05-13", "canal": "Cruzverde Colombia", "desc": "Ozempic 1mg", "prev": 643910.0, "nuevo": 610020.0, "pct": -5.3}, {"fecha": "2026-05-12", "canal": "Drogueria Cafam", "desc": "Mounjaro 2.5mg", "prev": 255550.0, "nuevo": 229995.0, "pct": -10.0}, {"fecha": "2026-05-12", "canal": "Drogueria Cafam", "desc": "Wegovy 1.0mg", "prev": 686000.0, "nuevo": 617400.0, "pct": -10.0}, {"fecha": "2026-05-12", "canal": "Cruzverde Colombia", "desc": "Wegovy 0.5mg", "prev": 327512.0, "nuevo": 344750.0, "pct": 5.3}, {"fecha": "2026-05-12", "canal": "Drogueria Cafam", "desc": "Wegovy 2.4mg", "prev": 1638750.0, "nuevo": 1392938.0, "pct": -15.0}, {"fecha": "2026-05-12", "canal": "Drogueria Cafam", "desc": "Wegovy 1.7mg", "prev": 1162400.0, "nuevo": 988040.0, "pct": -15.0}, {"fecha": "2026-05-12", "canal": "Farmacias Pasteur Colombia", "desc": "Mounjaro 5mg", "prev": 340491.0, "nuevo": 306442.0, "pct": -10.0}, {"fecha": "2026-05-12", "canal": "Farmacias Pasteur Colombia", "desc": "Mounjaro 2.5mg", "prev": 255029.0, "nuevo": 229526.0, "pct": -10.0}, {"fecha": "2026-05-12", "canal": "Drogueria Cafam", "desc": "Wegovy 0.5mg", "prev": 342450.0, "nuevo": 308205.0, "pct": -10.0}, {"fecha": "2026-05-12", "canal": "Cruzverde Colombia", "desc": "Wegovy 0.25mg", "prev": 167247.0, "nuevo": 176050.0, "pct": 5.3}, {"fecha": "2026-05-12", "canal": "Drogueria Cafam", "desc": "Mounjaro 5mg", "prev": 339350.0, "nuevo": 305415.0, "pct": -10.0}, {"fecha": "2026-05-12", "canal": "Drogueria Cafam", "desc": "Ozempic 0.25/0.5mg", "prev": 336550.0, "nuevo": 302895.0, "pct": -10.0}, {"fecha": "2026-05-12", "canal": "Drogueria Cafam", "desc": "Ozempic 1mg", "prev": 677800.0, "nuevo": 610020.0, "pct": -10.0}, {"fecha": "2026-05-12", "canal": "Tu Drogueria Virtual", "desc": "Wegovy 0.25mg", "prev": 168900.0, "nuevo": 165800.0, "pct": -1.8}, {"fecha": "2026-05-12", "canal": "Tu Drogueria Virtual", "desc": "Wegovy 2.4mg", "prev": 1402795.0, "nuevo": 1417095.0, "pct": 1.0}, {"fecha": "2026-05-11", "canal": "Tu Drogueria Virtual", "desc": "Wegovy 1.7mg", "prev": 1147400.0, "nuevo": 995094.0, "pct": -13.3}, {"fecha": "2026-05-11", "canal": "Tu Drogueria Virtual", "desc": "Wegovy 2.4mg", "prev": 1617500.0, "nuevo": 1402795.0, "pct": -13.3}, {"fecha": "2026-05-11", "canal": "Tu Drogueria Virtual", "desc": "Wegovy 0.5mg", "prev": 329700.0, "nuevo": 299731.0, "pct": -9.1}, {"fecha": "2026-05-11", "canal": "Farmatodo Colombia", "desc": "Ozempic 0.25/0.5mg", "prev": 337350.0, "nuevo": 303600.0, "pct": -10.0}, {"fecha": "2026-05-11", "canal": "Farmatodo Colombia", "desc": "Ozempic 1mg", "prev": 677800.0, "nuevo": 610000.0, "pct": -10.0}, {"fecha": "2026-05-11", "canal": "Farmatodo Colombia", "desc": "Wegovy 0.5mg", "prev": 337350.0, "nuevo": 303600.0, "pct": -10.0}, {"fecha": "2026-05-11", "canal": "Farmatodo Colombia", "desc": "Wegovy 1.7mg", "prev": 1200000.0, "nuevo": 1020000.0, "pct": -15.0}, {"fecha": "2026-05-11", "canal": "Farmatodo Colombia", "desc": "Wegovy 2.4mg", "prev": 1650000.0, "nuevo": 1402500.0, "pct": -15.0}, {"fecha": "2026-05-11", "canal": "Farmatodo Colombia", "desc": "Wegovy 1.0mg", "prev": 677800.0, "nuevo": 610000.0, "pct": -10.0}], "rango": [{"upc": "7703991306382", "desc": "Mounjaro 5mg", "brand": "Mounjaro", "min_p": 300458.0, "max_p": 339350.0, "mean_p": 318300.0, "canales": 7, "spread": 12.9}, {"upc": "7703991341376", "desc": "Mounjaro 7.5mg", "brand": "Mounjaro", "min_p": 473500.0, "max_p": 476181.0, "mean_p": 475080.0, "canales": 6, "spread": 0.6}, {"upc": "7703991918295", "desc": "Mounjaro 2.5mg", "brand": "Mounjaro", "min_p": 226082.0, "max_p": 255550.0, "mean_p": 240768.0, "canales": 6, "spread": 13.0}, {"upc": "7703991953128", "desc": "Mounjaro 10mg", "brand": "Mounjaro", "min_p": 473500.0, "max_p": 476181.0, "mean_p": 475080.0, "canales": 6, "spread": 0.6}, {"upc": "7709323347528", "desc": "Wegovy 0.25mg", "brand": "Wegovy", "min_p": 158445.0, "max_p": 175000.0, "mean_p": 168478.0, "canales": 7, "spread": 10.4}, {"upc": "7709438991081", "desc": "Ozempic 1mg", "brand": "Ozempic", "min_p": 570600.0, "max_p": 670250.0, "mean_p": 612672.0, "canales": 9, "spread": 17.5}, {"upc": "7709438991098", "desc": "Ozempic 0.25/0.5mg", "brand": "Ozempic", "min_p": 284830.0, "max_p": 334800.0, "mean_p": 304639.0, "canales": 9, "spread": 17.5}, {"upc": "7709837877900", "desc": "Wegovy 0.5mg", "brand": "Wegovy", "min_p": 299700.0, "max_p": 343650.0, "mean_p": 309266.0, "canales": 7, "spread": 14.7}, {"upc": "7709837877955", "desc": "Wegovy 1.7mg", "brand": "Wegovy", "min_p": 960500.0, "max_p": 1166600.0, "mean_p": 1025819.0, "canales": 7, "spread": 21.5}, {"upc": "7709837877962", "desc": "Wegovy 2.4mg", "brand": "Wegovy", "min_p": 1351500.0, "max_p": 1644800.0, "mean_p": 1440021.0, "canales": 7, "spread": 21.7}, {"upc": "7709837877993", "desc": "Wegovy 1.0mg", "brand": "Wegovy", "min_p": 594000.0, "max_p": 621585.0, "mean_p": 607574.0, "canales": 6, "spread": 4.6}], "evo": {"Mounjaro 5mg": {"2026-05-04": 304762.0, "2026-05-06": 316001.0, "2026-05-07": 316066.0, "2026-05-08": 316066.0, "2026-05-09": 316066.0, "2026-05-10": 316066.0, "2026-05-11": 316066.0, "2026-05-12": 304736.0, "2026-05-13": 309059.0, "2026-05-14": 318300.0}, "Mounjaro 2.5mg": {"2026-05-04": 228774.0, "2026-05-06": 238925.0, "2026-05-07": 238992.0, "2026-05-08": 238992.0, "2026-05-09": 238992.0, "2026-05-10": 238992.0, "2026-05-11": 238992.0, "2026-05-12": 228781.0, "2026-05-13": 232650.0, "2026-05-14": 240768.0}, "Mounjaro 10mg": {"2026-05-04": 459194.0, "2026-05-06": 474960.0, "2026-05-07": 474960.0, "2026-05-08": 474960.0, "2026-05-09": 474960.0, "2026-05-10": 474960.0, "2026-05-11": 475020.0, "2026-05-12": 475020.0, "2026-05-13": 467160.0, "2026-05-14": 475080.0}, "Mounjaro 7.5mg": {"2026-05-04": 459194.0, "2026-05-06": 474960.0, "2026-05-07": 474960.0, "2026-05-08": 474960.0, "2026-05-09": 474960.0, "2026-05-10": 474960.0, "2026-05-11": 475020.0, "2026-05-12": 475020.0, "2026-05-13": 467160.0, "2026-05-14": 475080.0}, "Wegovy 0.25mg": {"2026-05-04": 166467.0, "2026-05-06": 169321.0, "2026-05-07": 172175.0, "2026-05-08": 170708.0, "2026-05-09": 170708.0, "2026-05-10": 170708.0, "2026-05-11": 170708.0, "2026-05-12": 171658.0, "2026-05-13": 168546.0, "2026-05-14": 168478.0}, "Wegovy 0.5mg": {"2026-05-04": 327068.0, "2026-05-06": 332776.0, "2026-05-07": 338483.0, "2026-05-08": 335610.0, "2026-05-09": 335610.0, "2026-05-10": 335610.0, "2026-05-11": 324990.0, "2026-05-12": 322156.0, "2026-05-13": 314191.0, "2026-05-14": 309266.0}, "Wegovy 1.0mg": {"2026-05-04": 647330.0, "2026-05-06": 661050.0, "2026-05-07": 674770.0, "2026-05-08": 674770.0, "2026-05-09": 674770.0, "2026-05-10": 674770.0, "2026-05-11": 649222.0, "2026-05-12": 635502.0, "2026-05-13": 619085.0, "2026-05-14": 607574.0}, "Wegovy 1.7mg": {"2026-05-04": 1131070.0, "2026-05-06": 1150443.0, "2026-05-07": 1169817.0, "2026-05-08": 1169817.0, "2026-05-09": 1169817.0, "2026-05-10": 1169817.0, "2026-05-11": 1114432.0, "2026-05-12": 1085372.0, "2026-05-13": 1042783.0, "2026-05-14": 1025819.0}, "Wegovy 2.4mg": {"2026-05-04": 1583941.0, "2026-05-06": 1611254.0, "2026-05-07": 1638566.0, "2026-05-08": 1638566.0, "2026-05-09": 1638566.0, "2026-05-10": 1638566.0, "2026-05-11": 1561532.0, "2026-05-12": 1522946.0, "2026-05-13": 1463742.0, "2026-05-14": 1440021.0}, "Ozempic 0.25/0.5mg": {"2026-05-04": 332392.0, "2026-05-06": 332392.0, "2026-05-07": 332209.0, "2026-05-08": 332209.0, "2026-05-09": 332209.0, "2026-05-10": 332209.0, "2026-05-11": 325129.0, "2026-05-12": 321390.0, "2026-05-13": 304639.0, "2026-05-14": 304639.0}, "Ozempic 1mg": {"2026-05-04": 668473.0, "2026-05-06": 668473.0, "2026-05-07": 664163.0, "2026-05-08": 667929.0, "2026-05-09": 667929.0, "2026-05-10": 667929.0, "2026-05-11": 653736.0, "2026-05-12": 646205.0, "2026-05-13": 608907.0, "2026-05-14": 612672.0}}}, "top500": {"total_cambios": 3721, "tasa": 12.2, "n_upcs": 483, "volatiles": [{"upc": "7891010882983", "desc": "Crema facial NEUTROGENA hydro boost (50  gr)", "n": 31, "pm": 21.7}, {"upc": "7891010255725", "desc": "Crema facial NEUTROGENA hydro boost repuesto (50  gr)", "n": 28, "pm": 20.5}, {"upc": "3337875546430", "desc": "ANTHELIOS GEL-CREMA ANTI-BRILLOS SPF 50+ TUBO 50 ML", "n": 28, "pm": 14.1}, {"upc": "7707336722028", "desc": "NEUREXAN TABLETAS", "n": 26, "pm": 14.9}, {"upc": "3282770203493", "desc": "Crema Hidratante Hydrance Aqua-Gel Pote X 50mL", "n": 26, "pm": 17.7}, {"upc": "7501298224244", "desc": "Eutirox Levotiroxina 75 Mcg X 50 Tabl", "n": 24, "pm": 11.0}, {"upc": "7730698334370", "desc": "DORIXINA RELAX COMPRIMIDOS 125 MG/5 MG", "n": 23, "pm": 13.8}, {"upc": "7701021111845", "desc": "Pañales WINNY ultratrim sec 3G (50  und)", "n": 23, "pm": 13.7}, {"upc": "7707336720598", "desc": "ENGYSTOL T. ORODISPERSABLE", "n": 23, "pm": 16.2}, {"upc": "3337872411991", "desc": "EFFACLAR GEL LA ROCHE POSAY FRASCO 400 ML", "n": 23, "pm": 19.4}, {"upc": "7501298224374", "desc": "Eutirox Levotiroxina 50 Mcg X 50 Tabl", "n": 23, "pm": 12.4}, {"upc": "7506205809132", "desc": "Fórmula Infantil Enfagrow Promental Natural Etapa 3 Lata x 1", "n": 22, "pm": 18.2}, {"upc": "7702035432339", "desc": "Enjuague bucal LISTERINE coolmint frescura intensa (500  ml)", "n": 22, "pm": 21.9}, {"upc": "7501125184277", "desc": "Electrolit Suero Rehidratante Mora Azul X 625 Ml", "n": 22, "pm": 15.3}, {"upc": "7891150036383", "desc": "Jabón líquido DOVE BABY humectación sensible (400  ml)", "n": 21, "pm": 22.6}, {"upc": "3337875784054", "desc": "Cerave Limpiador Control Imperfecciones X 236 Ml", "n": 20, "pm": 20.5}, {"upc": "7701021147585", "desc": "Pañales WINNY ultratrim sec 4XG (50  und)", "n": 20, "pm": 11.1}, {"upc": "7795312100090", "desc": "ALLEGRA PEDIATRICO SUSPENSION CAJA 150 ML", "n": 20, "pm": 10.5}, {"upc": "7501298224251", "desc": "Eutirox Levotiroxina 100 Mcg X 50 Tabl", "n": 20, "pm": 10.8}, {"upc": "7701021118868", "desc": "Panal Winny Pants Talla Xxxg/6 X 30 Und", "n": 20, "pm": 14.9}, {"upc": "3337875797597", "desc": "ANTHELIOS UV MUNE 400 PROTECTOR SOLAR FRASCO 50 ML", "n": 19, "pm": 11.9}, {"upc": "3499320003087", "desc": "Epiduo En Gel 0.1 / 2.5 % Frasco Con 30 G", "n": 19, "pm": 14.6}, {"upc": "7501007528434", "desc": "Crema corporal LUBRIDERM reparación intensiva (946  gr)", "n": 19, "pm": 18.9}, {"upc": "7702870383575", "desc": "Oscillococcinum X 30 Und", "n": 19, "pm": 25.9}, {"upc": "7707336721731", "desc": "TRAUMEEL TABLETAS", "n": 19, "pm": 13.4}, {"upc": "7702057803292", "desc": "GASTROFAST ADVANCE SOBRES 10 ML", "n": 19, "pm": 9.6}, {"upc": "3499320015530", "desc": "Limpiador Líquido Para Piel Grasa 473Ml", "n": 19, "pm": 22.3}, {"upc": "3499320012812", "desc": "Cetaphil Limpiador Loción Piel Grasa 236 Ml", "n": 19, "pm": 18.7}, {"upc": "3701129800843", "desc": "SENSIBIO GEL MOUSSANT LIMPIADOR BIODERMA FRASCO 500 ML", "n": 19, "pm": 20.1}, {"upc": "7704039336316", "desc": "ROSUVINA TABLETA 20 MG CAJA X 30 UNDS", "n": 19, "pm": 14.7}], "canales": [{"canal": "Mercadolibre Columbia", "obs": 164, "cam": 54, "tasa": 32.9, "pm": 8.4}, {"canal": "Drogueria Cafam", "obs": 2923, "cam": 679, "tasa": 23.2, "pm": 14.4}, {"canal": "Cruzverde Colombia", "obs": 2619, "cam": 566, "tasa": 21.6, "pm": 13.3}, {"canal": "Farmacias Pasteur Colombia", "obs": 2743, "cam": 576, "tasa": 21.0, "pm": 12.9}, {"canal": "Droguerias Colsubsidio", "obs": 2965, "cam": 583, "tasa": 19.7, "pm": 16.7}, {"canal": "Bellapiel Colombia", "obs": 297, "cam": 53, "tasa": 17.8, "pm": 15.7}, {"canal": "Exito Colombia", "obs": 2263, "cam": 301, "tasa": 13.3, "pm": 13.1}, {"canal": "Medipiel Colombia", "obs": 423, "cam": 54, "tasa": 12.8, "pm": 21.7}, {"canal": "Aruma", "obs": 367, "cam": 44, "tasa": 12.0, "pm": 23.8}, {"canal": "Tu Drogueria Virtual", "obs": 2909, "cam": 243, "tasa": 8.4, "pm": 15.7}, {"canal": "Carulla", "obs": 1448, "cam": 118, "tasa": 8.1, "pm": 15.5}, {"canal": "Olimpica Colombia", "obs": 2802, "cam": 213, "tasa": 7.6, "pm": 22.7}, {"canal": "La Rebaja Virtual", "obs": 2522, "cam": 110, "tasa": 4.4, "pm": 19.2}, {"canal": "Jumbo", "obs": 1278, "cam": 36, "tasa": 2.8, "pm": 5.8}, {"canal": "Farmatodo Colombia", "obs": 4298, "cam": 89, "tasa": 2.1, "pm": 17.1}, {"canal": "Rappi Colombia - Oxxo Bogotá", "obs": 308, "cam": 2, "tasa": 0.6, "pm": 13.6}, {"canal": "D1 - Bogota Tienda Domicilios", "obs": 95, "cam": 0, "tasa": 0.0, "pm": 0}], "recientes": [{"fecha": "2026-05-14", "canal": "Droguerias Colsubsidio", "desc": "ZITROMAX TABLETAS RECUBIERTAS 500 MG", "prev": 133100.0, "nuevo": 113135.0, "pct": -15.0}, {"fecha": "2026-05-14", "canal": "Exito Colombia", "desc": "CERAVE PIEL NORMAL A GRASA LIMPIADOR FACIAL GEL FRASCO ", "prev": 69900.0, "nuevo": 48930.0, "pct": -30.0}, {"fecha": "2026-05-14", "canal": "Exito Colombia", "desc": "Pestañina. MAYBELLINE  (6  ml)", "prev": 54392.0, "nuevo": 44208.0, "pct": -18.7}, {"fecha": "2026-05-14", "canal": "Exito Colombia", "desc": "Pestañina  MAYBELLINE  (7.2  ml)", "prev": 54392.0, "nuevo": 40885.0, "pct": -24.8}, {"fecha": "2026-05-14", "canal": "Exito Colombia", "desc": "SENSIBIO GEL MOUSSANT LIMPIADOR BIODERMA FRASCO 500 ML", "prev": 196900.0, "nuevo": 147675.0, "pct": -25.0}, {"fecha": "2026-05-14", "canal": "Cruzverde Colombia", "desc": "ENSURE ADVANCE VAINILLA POLVO PROTEINA + HMB LATA 850 G", "prev": 140120.0, "nuevo": 166392.0, "pct": 18.7}, {"fecha": "2026-05-14", "canal": "Exito Colombia", "desc": "Androgel Gel 50 Mg Caja Con 30 Sobres", "prev": 530900.0, "nuevo": 477810.0, "pct": -10.0}, {"fecha": "2026-05-14", "canal": "Exito Colombia", "desc": "Limpiador Líquido Para Piel Grasa 473Ml", "prev": 90200.0, "nuevo": 78925.0, "pct": -12.5}, {"fecha": "2026-05-14", "canal": "Exito Colombia", "desc": "Cetaphil Limpiador Loción Piel Grasa 236 Ml", "prev": 95400.0, "nuevo": 93375.0, "pct": -2.1}, {"fecha": "2026-05-14", "canal": "Exito Colombia", "desc": "Bioderma Atoderm Aceite de Ducha Piel Muy Seca1Lt", "prev": 230900.0, "nuevo": 173175.0, "pct": -25.0}, {"fecha": "2026-05-14", "canal": "Exito Colombia", "desc": "CeraVe Gel Crema Hidratante Oil Control x 52Ml", "prev": 79900.0, "nuevo": 55930.0, "pct": -30.0}, {"fecha": "2026-05-14", "canal": "Exito Colombia", "desc": "CERAVE LOCION HIDRATANTE FACIAL SPF 30 TUBO 52 ML", "prev": 79900.0, "nuevo": 63920.0, "pct": -20.0}, {"fecha": "2026-05-14", "canal": "Exito Colombia", "desc": "Cicaplast Baume B5 X 40 Gr", "prev": 44212.0, "nuevo": 41265.0, "pct": -6.7}, {"fecha": "2026-05-14", "canal": "Exito Colombia", "desc": "Cerave Limpiador Control Imperfecciones X 236 Ml", "prev": 97900.0, "nuevo": 68530.0, "pct": -30.0}, {"fecha": "2026-05-14", "canal": "Exito Colombia", "desc": "ANTHELIOS GEL-CREMA ANTI-BRILLOS SPF 50+ TUBO 50 ML", "prev": 101175.0, "nuevo": 94430.0, "pct": -6.7}, {"fecha": "2026-05-14", "canal": "Exito Colombia", "desc": "Toallitas desmaquillantes NEUTROGENA ultra soft (25  un", "prev": 45070.0, "nuevo": 43825.0, "pct": -2.8}, {"fecha": "2026-05-14", "canal": "Exito Colombia", "desc": "ANTHELIOS GEL-CREMA ANTI-BRILLOS COLOR SPF 50+ TUBO 50 ", "prev": 101175.0, "nuevo": 94430.0, "pct": -6.7}, {"fecha": "2026-05-14", "canal": "Exito Colombia", "desc": "EFFACLAR GEL LA ROCHE POSAY FRASCO 400 ML", "prev": 148720.0, "nuevo": 130130.0, "pct": -12.5}, {"fecha": "2026-05-14", "canal": "Exito Colombia", "desc": "VICHY DERCOS TECHNIQUE DS SHAMPOO FRASCO 200 ML", "prev": 111900.0, "nuevo": 89520.0, "pct": -20.0}, {"fecha": "2026-05-14", "canal": "Cruzverde Colombia", "desc": "Gestageno Progesterona 200 mg Exeltis Caja x 30 Cápsula", "prev": 147487.0, "nuevo": 179900.0, "pct": 22.0}, {"fecha": "2026-05-14", "canal": "Exito Colombia", "desc": "Crema Hidratante Hydrance Aqua-Gel Pote X 50mL", "prev": 133750.0, "nuevo": 148950.0, "pct": 11.4}, {"fecha": "2026-05-14", "canal": "Exito Colombia", "desc": "Systane Complete Propilenglicol 0.6% Oftalmico X 10 Ml", "prev": 72900.0, "nuevo": 65610.0, "pct": -10.0}, {"fecha": "2026-05-14", "canal": "Cruzverde Colombia", "desc": "Slinda Tabletas Recubiertas 4mg Caja X 28", "prev": 38137.0, "nuevo": 44500.0, "pct": 16.7}, {"fecha": "2026-05-14", "canal": "Exito Colombia", "desc": "Systane Ultra Polietilenglicol/propilenglicol 4/3 Mg Of", "prev": 57900.0, "nuevo": 52110.0, "pct": -10.0}, {"fecha": "2026-05-14", "canal": "Droguerias Colsubsidio", "desc": "Reparador Labial Con Ácido Hialurónico Tubo X 4g", "prev": 30760.0, "nuevo": 32682.0, "pct": 6.2}, {"fecha": "2026-05-14", "canal": "Drogueria Cafam", "desc": "Systane Ultra Polietilenglicol/propilenglicol 4/3 Mg Of", "prev": 52110.0, "nuevo": 57900.0, "pct": 11.1}, {"fecha": "2026-05-14", "canal": "Droguerias Colsubsidio", "desc": "Slinda Tabletas Recubiertas 4mg Caja X 28", "prev": 48000.0, "nuevo": 40800.0, "pct": -15.0}, {"fecha": "2026-05-14", "canal": "Droguerias Colsubsidio", "desc": "Gestageno Progesterona 200 mg Exeltis Caja x 30 Cápsula", "prev": 190650.0, "nuevo": 142987.0, "pct": -25.0}, {"fecha": "2026-05-14", "canal": "Exito Colombia", "desc": "Tabletas XRAY alivia hasta por 12 horas (12  und)", "prev": 23900.0, "nuevo": 22705.0, "pct": -5.0}, {"fecha": "2026-05-14", "canal": "Exito Colombia", "desc": "Eutirox Levotiroxina 75 Mcg X 50 Tabl", "prev": 62450.0, "nuevo": 56205.0, "pct": -10.0}, {"fecha": "2026-05-14", "canal": "Exito Colombia", "desc": "TRAUMEEL TABLETAS", "prev": 98950.0, "nuevo": 84108.0, "pct": -15.0}, {"fecha": "2026-05-14", "canal": "Cruzverde Colombia", "desc": "Invictus Tadalafilo 5 Mg X 30 Tabl", "prev": 59542.0, "nuevo": 63900.0, "pct": 7.3}, {"fecha": "2026-05-14", "canal": "Cruzverde Colombia", "desc": "Ozempic Semaglutida 1 Mg/dosis X 1 Pluma Prellenada X 3", "prev": 610020.0, "nuevo": 643910.0, "pct": 5.6}, {"fecha": "2026-05-14", "canal": "Exito Colombia", "desc": "Budesynt Budesonida 200 Mcg Inhalador X 200 Dosis", "prev": 154200.0, "nuevo": 138780.0, "pct": -10.0}, {"fecha": "2026-05-14", "canal": "Exito Colombia", "desc": "ROSUVINA TABLETA 20 MG CAJA X 30 UNDS", "prev": 76300.0, "nuevo": 68670.0, "pct": -10.0}, {"fecha": "2026-05-14", "canal": "Exito Colombia", "desc": "PROCICAR NF CREMA CAJA 60 G", "prev": 52080.0, "nuevo": 52718.0, "pct": 1.2}, {"fecha": "2026-05-14", "canal": "Exito Colombia", "desc": "NEBIDO AMPOLLAS 1000 MG CAJA 4 ML", "prev": 362600.0, "nuevo": 326340.0, "pct": -10.0}, {"fecha": "2026-05-14", "canal": "Exito Colombia", "desc": "Oscillococcinum X 30 Und", "prev": 98700.0, "nuevo": 74025.0, "pct": -25.0}, {"fecha": "2026-05-14", "canal": "Exito Colombia", "desc": "DESLORATADINA GENFAR TABLETAS 5 MG", "prev": 34900.0, "nuevo": 30712.0, "pct": -12.0}, {"fecha": "2026-05-14", "canal": "Cruzverde Colombia", "desc": "Jabón líquido ALMIPRO bebé, con aloe vera (400  ml)", "prev": 35957.0, "nuevo": 26495.0, "pct": -26.3}, {"fecha": "2026-05-14", "canal": "Exito Colombia", "desc": "Gaseosa COCA COLA original (2500  ml)", "prev": 7692.0, "nuevo": 7522.0, "pct": -2.2}, {"fecha": "2026-05-14", "canal": "Cruzverde Colombia", "desc": "Saxenda Liraglutida 6 Mg/ml Solucion Inyectable X 1 Jer", "prev": 153810.0, "nuevo": 162355.0, "pct": 5.6}, {"fecha": "2026-05-14", "canal": "Cruzverde Colombia", "desc": "DORIXINA RELAX COMPRIMIDOS 125 MG/5 MG", "prev": 57562.0, "nuevo": 69075.0, "pct": 20.0}, {"fecha": "2026-05-14", "canal": "Exito Colombia", "desc": "Losartan Mk Losartan Potasico 50Mg Tab Rec Oral Caj 30 ", "prev": 25550.0, "nuevo": 22995.0, "pct": -10.0}, {"fecha": "2026-05-14", "canal": "Exito Colombia", "desc": "ESOMEPRAZOL MK TABLETAS 20 MG CAJA X 30 UNDS", "prev": 103750.0, "nuevo": 93375.0, "pct": -10.0}, {"fecha": "2026-05-14", "canal": "Cruzverde Colombia", "desc": "VONAU FLASH TABLETAS SUBLINGUALES 4 MG", "prev": 62850.0, "nuevo": 79600.0, "pct": 26.7}, {"fecha": "2026-05-14", "canal": "Exito Colombia", "desc": "VALACICLOVIR MK TABLETAS 1 G", "prev": 208050.0, "nuevo": 187245.0, "pct": -10.0}, {"fecha": "2026-05-14", "canal": "Cruzverde Colombia", "desc": "Afrin Oximetazolina 0.05% Adulto Spray X 15 Ml", "prev": 30600.0, "nuevo": 32300.0, "pct": 5.6}, {"fecha": "2026-05-14", "canal": "Exito Colombia", "desc": "TRIPACK MINOXIDIL MK FORTE LOCION 5/1000 MG FRASCO 60 M", "prev": 153750.0, "nuevo": 138375.0, "pct": -10.0}, {"fecha": "2026-05-14", "canal": "Exito Colombia", "desc": "Toallas higiénicas NOSOTRAS buenas noches talla m (1  u", "prev": 13950.0, "nuevo": 13450.0, "pct": -3.6}]}};
+
+// Number formatter: comma = thousands, dot = decimal
+const fmtN = n => n == null ? '—' : Math.round(n).toLocaleString('en-US');
+const fmtK = n => n == null ? '—' : '$' + Math.round(n).toLocaleString('en-US');
+const fmtPct = p => p == null ? '—' : p.toFixed(1).replace('.', '.') + '%';
+const pctClass = p => p > 0 ? 'pct-up' : p < 0 ? 'pct-dn' : '';
+const pctArrow = p => p > 0 ? '▲ +' + p.toFixed(1) + '%' : p < 0 ? '▼ ' + p.toFixed(1) + '%' : '— 0%';
+const TEAL = '#005A6E', TEAL3 = '#00A896', ORANGE = '#FF6B35';
+
+// ---- KPI GENERAL ----
+document.getElementById('kpi-general').innerHTML = [
+  {val:'10', label:'Días monitoreados', sub:'4 al 14 Mayo 2026', cls:''},
+  {val:'17', label:'Competidores rastreados', sub:'Canales online Colombia', cls:'orange'},
+  {val:DATA.general.total_cambios.toLocaleString('en-US'), label:'Cambios de precio', sub:'Total periodo completo', cls:'red'},
+  {val:DATA.general.tasa_global+'%', label:'Tasa de cambio global', sub:'Promedio de todos los días', cls:'orange'},
+  {val:'~18%', label:'Magnitud promedio', sub:'Cuando hay cambio', cls:''},
+  {val:'0%', label:'Cambios fin de semana', sub:'Sáb y Dom completamente inactivos', cls:'green'},
+].map(k=>`<div class="kpi-card ${k.cls}"><div class="kpi-val">${k.val}</div><div class="kpi-label">${k.label}</div><div class="kpi-sub">${k.sub}</div></div>`).join('');
+
+// ---- CHART DOW ----
+const dowColors = DATA.dow.map(d => d.tasa === 0 ? '#CBD5E0' : d.tasa > 12 ? ORANGE : TEAL);
+new Chart(document.getElementById('chartDow'), {
+  type:'bar',
+  data:{labels:DATA.dow.map(d=>d.dia), datasets:[{data:DATA.dow.map(d=>d.tasa), backgroundColor:dowColors, borderRadius:6, borderSkipped:false}]},
+  options:{responsive:true,maintainAspectRatio:false,plugins:{legend:{display:false},tooltip:{callbacks:{label:c=>'Tasa: '+c.raw+'%'}}},scales:{y:{beginAtZero:true,max:20,ticks:{callback:v=>v+'%'},grid:{color:'#EDF2F7'}},x:{grid:{display:false}}}}
+});
+
+// ---- CHART MAGNITUDE ----
+new Chart(document.getElementById('chartMag'), {
+  type:'doughnut',
+  data:{labels:DATA.magnitud.map(m=>m.rng), datasets:[{data:DATA.magnitud.map(m=>m.pct), backgroundColor:['#C6F6D5','#9AE6B4','#68D391','#F6AD55','#FC8181','#FC4646'], borderWidth:2, borderColor:'#fff'}]},
+  options:{responsive:true,maintainAspectRatio:false,plugins:{legend:{position:'right',labels:{font:{size:11},padding:8}},tooltip:{callbacks:{label:c=>c.label+': '+c.raw+'%'}}}}
+});
+
+// ---- TABLE CANALES ----
+const tcEl = document.getElementById('tableCanales');
+tcEl.innerHTML = `<thead><tr><th>#</th><th>Competidor</th><th>Total SKUs</th><th>Cambios</th><th>Tasa Cambio</th><th>% SKUs que cambiaron</th><th>Cambio Promedio</th><th>Subidas</th><th>Bajadas</th></tr></thead>`;
+const tcBody = document.createElement('tbody');
+DATA.canales.forEach((r,i)=>{
+  const tr = document.createElement('tr');
+  tr.innerHTML = `<td>${i+1}</td><td><strong>${r.canal}</strong></td><td>${r.sku_t.toLocaleString('en-US')}</td><td>${r.cam.toLocaleString('en-US')}</td><td><span class="badge ${r.tasa>15?'badge-red':r.tasa>8?'badge-orange':'badge-teal'}">${r.tasa}%</span></td><td>${r.psk}%</td><td>${r.pm}%</td><td style="color:#C53030">${r.sub.toLocaleString('en-US')}</td><td style="color:#276749">${r.baj.toLocaleString('en-US')}</td>`;
+  tcBody.appendChild(tr);
+});
+tcEl.appendChild(tcBody);
+
+// ---- TABLE TRANS ----
+const ttEl = document.getElementById('tableTrans');
+ttEl.innerHTML = `<thead><tr><th>Transición</th><th>Día Origen</th><th>Día Destino</th><th>Observaciones</th><th>Cambios</th><th>Tasa</th><th>Cambio Prom.</th><th>Subidas</th><th>Bajadas</th></tr></thead>`;
+const ttBody = document.createElement('tbody');
+DATA.trans.forEach(r=>{
+  if(r.obs < 1000) return;
+  const tr = document.createElement('tr');
+  tr.innerHTML = `<td><strong>${r.lbl}</strong></td><td>${r.dor}</td><td>${r.dde}</td><td>${r.obs.toLocaleString('en-US')}</td><td>${r.cam.toLocaleString('en-US')}</td><td><span class="badge ${r.tasa>12?'badge-red':r.tasa>8?'badge-orange':'badge-teal'}">${r.tasa}%</span></td><td>${r.pm}%</td><td style="color:#C53030">▲ ${r.sub.toLocaleString('en-US')}</td><td style="color:#276749">▼ ${r.baj.toLocaleString('en-US')}</td>`;
+  ttBody.appendChild(tr);
+});
+ttEl.appendChild(ttBody);
+
+// ---- GLP1 KPIS ----
+const glp1 = DATA.glp1;
+const avgSpread = (glp1.rango.reduce((a,r)=>a+r.spread,0)/glp1.rango.length).toFixed(1);
+document.getElementById('kpi-glp1').innerHTML = [
+  {val:'11', label:'SKUs GLP-1 monitoreados', sub:'Mounjaro, Wegovy, Ozempic', cls:''},
+  {val:'9', label:'Competidores con GLP-1', sub:'De los 17 monitoreados', cls:'orange'},
+  {val:glp1.total_cambios, label:'Cambios detectados', sub:'En el periodo de 10 días', cls:'red'},
+  {val:avgSpread+'%', label:'Dispersión promedio', sub:'Diferencia min vs max entre canales', cls:'orange'},
+].map(k=>`<div class="kpi-card ${k.cls}"><div class="kpi-val">${k.val}</div><div class="kpi-label">${k.label}</div><div class="kpi-sub">${k.sub}</div></div>`).join('');
+
+// ---- GLP1 INSIGHTS ----
+document.getElementById('glp1-insights').innerHTML = `
+<div class="insight-card good"><div class="insight-num">-10 a -15%</div><div class="insight-text"><strong>Wegovy y Ozempic: tendencia a la baja</strong>A partir del 11 de Mayo, múltiples competidores bajaron Wegovy y Ozempic entre 10% y 15%. La Rebaja Virtual fue el más agresivo con -15% en Ozempic.</div></div>
+<div class="insight-card warn"><div class="insight-num">+11.1%</div><div class="insight-text"><strong>Mounjaro sube en Cafam y Farmatodo</strong>El 14 de Mayo, Drogueria Cafam y Farmatodo Colombia subieron Mounjaro 2.5mg, 5mg, 7.5mg y 10mg aproximadamente +11.1% y +10% respectivamente.</div></div>
+<div class="insight-card"><div class="insight-num">17.5%</div><div class="insight-text"><strong>Mayor dispersión: Ozempic</strong>El Ozempic 1mg registra el mayor spread entre competidores: desde $570,600 (La Rebaja) hasta $670,250 (Olímpica) — una diferencia del 17.5% por el mismo producto.</div></div>
+`;
+
+// ---- CHART GLP1 EVO ----
+const evoData = glp1.evo;
+const evoDates = ['2026-05-04','2026-05-06','2026-05-07','2026-05-08','2026-05-09','2026-05-10','2026-05-11','2026-05-12','2026-05-13','2026-05-14'];
+const evoLabels = evoDates.map(d=>d.slice(5).replace('-','/'));
+const evoProducts = ['Wegovy 2.4mg','Wegovy 1.7mg','Ozempic 1mg','Wegovy 1.0mg','Mounjaro 10mg','Ozempic 0.25/0.5mg','Wegovy 0.5mg','Mounjaro 5mg'];
+const evoColors2 = ['#9333EA','#BE185D','#C53030','#B45309','#1A56DB','#0891B2','#276749','#005A6E'];
+new Chart(document.getElementById('chartGlp1Evo'), {
+  type:'line',
+  data:{labels:evoLabels, datasets:evoProducts.map((p,i)=>({label:p, data:evoDates.map(d=>evoData[p]?Math.round(evoData[p][d]/1000):null), borderColor:evoColors2[i], backgroundColor:'transparent', tension:.3, borderWidth:2, pointRadius:3}))},
+  options:{responsive:true,maintainAspectRatio:false,interaction:{mode:'index',intersect:false},plugins:{legend:{labels:{font:{size:10},padding:6}}},scales:{y:{ticks:{callback:v=>'$'+v.toLocaleString('en-US')+'K'},grid:{color:'#EDF2F7'}},x:{grid:{display:false}}}}
+});
+
+// ---- CHART GLP1 SPREAD ----
+new Chart(document.getElementById('chartGlp1Spread'), {
+  type:'bar',
+  data:{labels:glp1.rango.map(r=>r.desc), datasets:[{label:'Spread (%)', data:glp1.rango.map(r=>r.spread), backgroundColor:glp1.rango.map(r=>r.spread>15?ORANGE:r.spread>8?'#F6AD55':TEAL3), borderRadius:5}]},
+  options:{indexAxis:'y',responsive:true,maintainAspectRatio:false,plugins:{legend:{display:false},tooltip:{callbacks:{label:c=>'Spread: '+c.raw+'%'}}},scales:{x:{beginAtZero:true,ticks:{callback:v=>v+'%'},grid:{color:'#EDF2F7'}},y:{grid:{display:false},ticks:{font:{size:11}}}}}
+});
+
+// ---- GLP1 PRICE TABLE ----
+const canales = glp1.canales_disp;
+const pivot = glp1.pivot;
+let tHTML = '<div style="overflow-x:auto"><table><thead><tr><th>Producto</th><th>Marca</th>';
+canales.forEach(c=>{ tHTML += `<th style="font-size:11px;max-width:100px;white-space:normal">${c.replace(' Colombia','').replace(' Virtual','')}</th>`; });
+tHTML += '</tr></thead><tbody>';
+pivot.forEach(row=>{
+  const prices = canales.map(c=>row[c]).filter(v=>v!=null);
+  const minPrice = Math.min(...prices);
+  const brandClass = row.brand==='Mounjaro'?'brand-mounjaro':row.brand==='Wegovy'?'brand-wegovy':'brand-ozempic';
+  tHTML += `<tr><td><strong>${row.desc}</strong></td><td><span class="${brandClass}">${row.brand}</span></td>`;
+  canales.forEach(c=>{
+    const v = row[c];
+    if(v==null){tHTML += '<td style="color:#CBD5E0;text-align:center">—</td>';}
+    else{
+      const isMin = Math.abs(v-minPrice) < 100;
+      tHTML += `<td style="text-align:right;${isMin?'background:#C6F6D5;font-weight:700;color:#22543D;':''}">${'$'+Math.round(v).toLocaleString('en-US')}</td>`;
+    }
+  });
+  tHTML += '</tr>';
+});
+tHTML += '</tbody></table></div>';
+document.getElementById('glp1PriceTable').innerHTML = tHTML;
+
+// ---- TABLE GLP1 CHANGES ----
+const tgcEl = document.getElementById('tableGlp1Changes');
+tgcEl.innerHTML = `<thead><tr><th>Fecha</th><th>Competidor</th><th>Producto</th><th>Precio Anterior</th><th>Precio Nuevo</th><th>Variación</th></tr></thead>`;
+const tgcBody = document.createElement('tbody');
+glp1.cambios.forEach(r=>{
+  const tr = document.createElement('tr');
+  const brandClass = r.desc.includes('Mounjaro')?'brand-mounjaro':r.desc.includes('Wegovy')?'brand-wegovy':'brand-ozempic';
+  tr.innerHTML = `<td>${r.fecha}</td><td>${r.canal.replace(' Colombia','').replace(' Virtual','')}</td><td><span class="${brandClass}">${r.desc}</span></td><td style="text-align:right">$${Math.round(r.prev).toLocaleString('en-US')}</td><td style="text-align:right;font-weight:600">$${Math.round(r.nuevo).toLocaleString('en-US')}</td><td><span class="${pctClass(r.pct)}">${pctArrow(r.pct)}</span></td>`;
+  tgcBody.appendChild(tr);
+});
+tgcEl.appendChild(tgcBody);
+
+// ---- TOP500 KPIS ----
+const t5 = DATA.top500;
+document.getElementById('kpi-top500').innerHTML = [
+  {val:t5.n_upcs, label:'SKUs del Top 500 encontrados', sub:'De 500 EANs buscados (483 en catálogo)', cls:''},
+  {val:t5.total_cambios.toLocaleString('en-US'), label:'Cambios detectados', sub:'En top 500 en 10 días', cls:'red'},
+  {val:t5.tasa+'%', label:'Tasa de cambio Top 500', sub:'Mayor que el promedio general (8.9%)', cls:'orange'},
+  {val:'31', label:'Cambios en 10 días (top producto)', sub:'Neutrogena Hydro Boost Crema', cls:'orange'},
+].map(k=>`<div class="kpi-card ${k.cls}"><div class="kpi-val">${k.val}</div><div class="kpi-label">${k.label}</div><div class="kpi-sub">${k.sub}</div></div>`).join('');
+
+// ---- CHART TOP500 CANAL ----
+const t5c = t5.canales.filter(c=>c.obs>50);
+new Chart(document.getElementById('chartTop500Canal'), {
+  type:'bar',
+  data:{labels:t5c.map(c=>c.canal.replace(' Colombia','').replace(' Virtual','')), datasets:[{data:t5c.map(c=>c.tasa), backgroundColor:t5c.map(c=>c.tasa>20?ORANGE:c.tasa>12?'#F6AD55':TEAL), borderRadius:5}]},
+  options:{indexAxis:'y',responsive:true,maintainAspectRatio:false,plugins:{legend:{display:false},tooltip:{callbacks:{label:c=>'Tasa: '+c.raw+'%'}}},scales:{x:{beginAtZero:true,ticks:{callback:v=>v+'%'},grid:{color:'#EDF2F7'}},y:{grid:{display:false},ticks:{font:{size:11}}}}}
+});
+
+// ---- CHART TOP500 VOLATILE ----
+const t5v = t5.volatiles.slice(0,15);
+new Chart(document.getElementById('chartTop500Vol'), {
+  type:'bar',
+  data:{labels:t5v.map(p=>p.desc.substring(0,28)+'...'), datasets:[{data:t5v.map(p=>p.n), backgroundColor:TEAL, borderRadius:5}]},
+  options:{indexAxis:'y',responsive:true,maintainAspectRatio:false,plugins:{legend:{display:false},tooltip:{callbacks:{label:c=>c.raw+' cambios'}}},scales:{x:{beginAtZero:true,grid:{color:'#EDF2F7'}},y:{grid:{display:false},ticks:{font:{size:10}}}}}
+});
+
+// ---- TABLE TOP500 VOLATILE ----
+const tvEl = document.getElementById('tableTop500Vol');
+tvEl.innerHTML = `<thead><tr><th>#</th><th>Producto</th><th>Veces que Cambió</th><th>Cambio Promedio</th></tr></thead>`;
+const tvBody = document.createElement('tbody');
+t5.volatiles.forEach((r,i)=>{
+  const tr = document.createElement('tr');
+  tr.innerHTML = `<td>${i+1}</td><td>${r.desc}</td><td><span class="badge ${r.n>=25?'badge-red':r.n>=18?'badge-orange':'badge-teal'}">${r.n} veces</span></td><td>${r.pm}%</td>`;
+  tvBody.appendChild(tr);
+});
+tvEl.appendChild(tvBody);
+
+// ---- TABLE TOP500 RECENT ----
+const trEl = document.getElementById('tableTop500Rec');
+trEl.innerHTML = `<thead><tr><th>Fecha</th><th>Competidor</th><th>Producto</th><th>Precio Anterior</th><th>Precio Nuevo</th><th>Variación</th></tr></thead>`;
+const trBody = document.createElement('tbody');
+t5.recientes.forEach(r=>{
+  const tr = document.createElement('tr');
+  tr.innerHTML = `<td>${r.fecha}</td><td>${r.canal.replace(' Colombia','').replace(' Virtual','')}</td><td>${r.desc}</td><td style="text-align:right">$${Math.round(r.prev).toLocaleString('en-US')}</td><td style="text-align:right;font-weight:600">$${Math.round(r.nuevo).toLocaleString('en-US')}</td><td><span class="${pctClass(r.pct)}">${pctArrow(r.pct)}</span></td>`;
+  trBody.appendChild(tr);
+});
+trEl.appendChild(trBody);
+
+// ---- NAV ACTIVE ----
+window.addEventListener('scroll', ()=>{
+  const scrollY = window.scrollY + 80;
+  ['general','glp1','top500'].forEach(id=>{
+    const el = document.getElementById(id);
+    const link = document.querySelector('nav a[href="#'+id+'"]');
+    if(el && link){
+      link.classList.toggle('active', scrollY >= el.offsetTop && scrollY < el.offsetTop + el.offsetHeight);
+    }
+  });
+});
+</script>
+</body>
+</html>
